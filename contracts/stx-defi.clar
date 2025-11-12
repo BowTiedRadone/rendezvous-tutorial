@@ -39,7 +39,7 @@
       (current-loan
         (default-to u0 (get amount (map-get? loans tx-sender)))
       )
-      (new-loan (+ amount))
+      (new-loan (+ current-loan amount))
     )
     (asserts! (<= new-loan allowed-borrow) err-overborrow)
     (let
