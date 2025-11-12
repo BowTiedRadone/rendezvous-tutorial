@@ -24,3 +24,15 @@
     (ok true)
   )
 )
+
+;; This is a helper function that will eventually be picked up during
+;; property-based-testing runs. It allows creating deposits in the smart
+;; contract so other tests can check properties requiring a deposit.
+(define-public (test-deposit-helper (amount uint))
+  (let (
+      ;; Call the deposit function and ignore the result.
+      (deposit-result (deposit amount))
+    )
+    (ok true)
+  )
+)
