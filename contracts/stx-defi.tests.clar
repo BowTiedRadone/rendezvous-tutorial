@@ -4,24 +4,31 @@
 ;; The new loan amount should equal the old loan amount plus the borrowed
 ;; amount.
 (define-public (test-borrow (amount uint))
-  (let (
-      ;; Record the loan amount before performing any action that would end up
-      ;; changing the internal state of the smart contract. Query the loans map
-      ;; for the selected tx-sender and store the result in the initial-loan
-      ;; local variable.
-      (initial-loan (default-to u0 (get amount (map-get? loans tx-sender))))
+  (if (or
+      ;; If amount is 0, the STX transfer performed in the borrow operation
+      ;; would fail, resulting in a false negative.
+      (is-eq amount u0)
+      ;; If the amount to borrow would exceed the allowed limit defined in the
+      ;; borrow function, the borrow operation would fail, resulting in a false
+      ;; negative.
+      (> (+ (default-to u0 (get amount (map-get? loans tx-sender))) amount)
+        (/ (default-to u0 (get amount (map-get? deposits { owner: tx-sender })))
+          u2
+        ))
     )
-    ;; Since the initial-loan is recorded before the borrow call, we can now
-    ;; call the borrow function to allow checking the effects after the call.
-    (try! (borrow amount))
-    ;; Verify the property: updated loan = initial loan + borrowed amount
-    (asserts!
-      (is-eq (default-to u0 (get amount (map-get? loans tx-sender)))
-        (+ initial-loan amount)
+    ;; Discard the test if preconditions aren't met.
+    (ok false)
+    ;; Run the test.
+    (let ((initial-loan (default-to u0 (get amount (map-get? loans tx-sender)))))
+      (unwrap! (borrow amount) (err "Borrow call failed"))
+      (let ((updated-loan (default-to u0 (get amount (map-get? loans tx-sender)))))
+        ;; Verify the property: new loan = old loan + borrowed amount
+        (asserts! (is-eq updated-loan (+ initial-loan amount))
+          (err "Loan amount not updated correctly")
+        )
+        (ok true)
       )
-      (err u999) ;; any error code to identify the test failure.
     )
-    (ok true)
   )
 )
 
